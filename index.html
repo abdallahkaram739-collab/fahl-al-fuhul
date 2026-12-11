@@ -172,6 +172,45 @@
   .steps li{display:flex;gap:12px;align-items:flex-start}
   .num{flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--accent);font-size:13px;font-weight:800;display:grid;place-items:center;margin-top:2px}
   .steps p{font-size:15.5px;line-height:1.7;color:#e6e6e8}
+
+  .timer-card{
+    position:sticky;top:8px;z-index:30;
+    display:flex;align-items:center;gap:12px;
+    margin-top:16px;padding:12px 14px;
+    background:rgba(22,22,24,.96);border:1.5px solid var(--line);border-radius:18px;
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    transition:background .18s ease,border-color .18s ease;
+  }
+  .timer-card.run{border-color:var(--accent-line);background:linear-gradient(180deg,rgba(255,59,48,.16),rgba(22,22,24,.97))}
+  .timer-card.done{background:var(--accent);border-color:var(--accent)}
+  .timer-card.done .t-time,.timer-card.done .t-sub{color:#fff}
+  .t-time{font-size:34px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;direction:ltr;text-align:left}
+  .t-sub{font-size:12px;color:var(--muted);margin-top:5px}
+  .t-btn{
+    margin-inline-start:auto;min-height:50px;padding:0 18px;border-radius:14px;
+    background:var(--accent);color:#fff;font-weight:800;font-size:15px;white-space:nowrap;
+  }
+  .t-btn.alt{background:var(--card-2);color:var(--txt);border:1.5px solid var(--line)}
+
+  .sets{display:grid;gap:12px;margin-top:12px}
+  .setblock{display:grid;gap:4px}
+  .setrow{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--card);border:1.5px solid var(--line);border-radius:16px}
+  .setnum{width:20px;text-align:center;font-weight:800;color:var(--accent);font-size:14px;flex:0 0 auto}
+  .step{display:flex;align-items:center;background:var(--card-2);border:1px solid var(--line);border-radius:12px;overflow:hidden;flex:0 0 auto}
+  .step button{width:34px;height:44px;font-size:19px;font-weight:800;line-height:1;color:var(--txt)}
+  .step button:active{background:#2f2f36}
+  .step input{width:46px;height:44px;border:0;background:transparent;color:var(--txt);text-align:center;font-size:16px;font-weight:700;font-family:inherit;appearance:none;-webkit-appearance:none}
+  .step input::-webkit-outer-spin-button,.step input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .field{display:grid;gap:3px;justify-items:center;flex:0 0 auto}
+  .flabel{font-size:10px;color:var(--muted);line-height:1}
+  .lastrow{font-size:11.5px;color:#83838c;padding-inline-start:30px}
+  .save-note{font-size:12px;color:var(--accent);height:18px;margin-top:8px;opacity:0;transition:opacity .2s}
+  .save-note.on{opacity:1}
+  .ghost{display:block;width:100%;margin-top:6px;min-height:48px;border-radius:14px;background:var(--card);border:1.5px solid var(--line);font-weight:800;font-size:14px;color:var(--txt)}
+  .ghost:active{background:var(--card-2)}
+  .hist{display:grid;gap:8px;margin-top:10px}
+  .hitem{padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:14px;font-size:13px;color:var(--muted);line-height:1.6}
+  .hitem b{color:var(--txt)}
   .tip{margin-top:22px;padding:14px 16px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;font-size:13.5px;color:var(--muted);line-height:1.7}
   .tip b{color:var(--txt)}
 </style>
@@ -257,8 +296,22 @@
       <div class="stat"><b id="exReps">8-10</b><span>تكرارات</span></div>
       <div class="stat"><b id="exRest">90 ث</b><span>راحة</span></div>
     </div>
+    <div class="timer-card" id="timerCard">
+      <div>
+        <div class="t-time" id="timerTime">01:30</div>
+        <div class="t-sub" id="timerSub">راحة التمرين</div>
+      </div>
+      <button class="t-btn" id="timerBtn">ابدأ الراحة</button>
+    </div>
+
     <h2 class="sec">طريقة الأداء</h2>
     <ol class="steps" id="exSteps"></ol>
+    <h2 class="sec">سجّل جولاتك</h2>
+    <div class="sets" id="setRows"></div>
+    <p class="save-note" id="saveNote"></p>
+    <button class="ghost" id="histBtn">السجل السابق</button>
+    <div class="hist" id="histList" hidden></div>
+
     <p class="tip"><b>ملاحظة:</b> خلّي النزول أبطأ من الطلوع، ومتنزّلش الوزن بسرعة عشان العضلة تفضل تحت الحمل طول الحركة.</p>
   </section>
 

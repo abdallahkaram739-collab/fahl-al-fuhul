@@ -127,7 +127,244 @@
       html += '<li><span class="num">' + (i + 1) + '</span><p>' + e.steps[i] + '</p></li>';
     }
     $("exSteps").innerHTML = html;
+    mountTimer(item);
+    mountLog(sys, item);
     return true;
+  }
+
+  /* ---------- rest timer ---------- */
+  var timer = { sec: 90, endAt: 0, running: false, done: false, ac: null, iv: null };
+
+  function fmt(ms) {
+    var s = Math.max(0, Math.ceil(ms / 1000));
+    return pad(Math.floor(s / 60)) + ":" + pad(s % 60);
+  }
+
+  function beep() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!timer.ac) timer.ac = new AC();
+      var ac = timer.ac;
+      if (ac.state === "suspended") ac.resume();
+      var t0 = ac.currentTime + 0.02;
+      [0, 0.24, 0.48].forEach(function (off) {
+        var o = ac.createOscillator(), g = ac.createGain();
+        o.type = "sine";
+        o.frequency.setValueAtTime(980, t0 + off);
+        g.gain.setValueAtTime(0.0001, t0 + off);
+        g.gain.exponentialRampToValueAtTime(0.45, t0 + off + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + off + 0.20);
+        o.connect(g); g.connect(ac.destination);
+        o.start(t0 + off); o.stop(t0 + off + 0.22);
+      });
+    } catch (e) {}
+  }
+
+  function paintTimer(restSec) {
+    var card = $("timerCard");
+    if (!card) return;
+    var t = $("timerTime"), sub = $("timerSub"), btn = $("timerBtn");
+    card.className = "timer-card" + (timer.running ? " run" : "") + (timer.done ? " done" : "");
+    if (timer.running) {
+      t.textContent = fmt(timer.endAt - Date.now());
+      sub.textContent = "باقي من الراحة";
+      btn.textContent = "من الأول";
+      btn.className = "t-btn alt";
+    } else if (timer.done) {
+      t.textContent = "00:00";
+      sub.textContent = "خلصت الراحة، يلا الجولة الجاية";
+      btn.textContent = "راحة تانية";
+      btn.className = "t-btn";
+    } else {
+      t.textContent = fmt((restSec || timer.sec) * 1000);
+      sub.textContent = "راحة " + (restSec || timer.sec) + " ث";
+      btn.textContent = "ابدأ الراحة";
+      btn.className = "t-btn";
+    }
+  }
+
+  function tickTimer(restSec) {
+    if (!timer.running) return;
+    if (timer.endAt - Date.now() <= 0) {
+      timer.running = false;
+      timer.done = true;
+      if (timer.iv) { clearInterval(timer.iv); timer.iv = null; }
+      paintTimer(restSec);
+      beep();
+      return;
+    }
+    paintTimer(restSec);
+  }
+
+  function startTimer(restSec) {
+    timer.sec = restSec;
+    timer.endAt = Date.now() + restSec * 1000;
+    timer.running = true;
+    timer.done = false;
+    if (timer.iv) clearInterval(timer.iv);
+    timer.iv = setInterval(function () { tickTimer(restSec); }, 250);
+    paintTimer(restSec);
+  }
+
+  function mountTimer(item) {
+    var m = /(\d+)/.exec(item.rest || "");
+    var restSec = m ? parseInt(m[1], 10) : 60;
+    var card = $("timerCard");
+    if (!card) return;
+    card.style.display = "flex";
+    if (timer.running) {
+      timer.iv = timer.iv || setInterval(function () { tickTimer(restSec); }, 250);
+    }
+    paintTimer(restSec);
+    var btn = $("timerBtn");
+    btn.onclick = function () {
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (AC && !timer.ac) timer.ac = new AC();
+        if (timer.ac && timer.ac.state === "suspended") timer.ac.resume();
+      } catch (e) {}
+      startTimer(restSec);
+    };
+  }
+
+  /* ---------- weight log ---------- */
+  var LOG_KEY = "fahl-log-v1";
+  var saveFlash = null;
+
+  function loadLog() {
+    try { return JSON.parse(localStorage.getItem(LOG_KEY) || "{}") || {}; } catch (e) { return {}; }
+  }
+  function writeLog(o) {
+    try { localStorage.setItem(LOG_KEY, JSON.stringify(o)); } catch (e) {}
+  }
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+  function shortDate(iso) {
+    var p = (iso || "").split("-");
+    return p.length === 3 ? p[2] + "/" + p[1] : iso;
+  }
+  function fmtSet(s) {
+    return (s.w != null ? s.w : 0) + " كجم × " + (s.r != null && s.r !== "" ? s.r : "-");
+  }
+  function flashSaved() {
+    var n = $("saveNote");
+    if (!n) return;
+    n.textContent = "اتحفظ ✓";
+    n.className = "save-note on";
+    if (saveFlash) clearTimeout(saveFlash);
+    saveFlash = setTimeout(function () { n.className = "save-note"; }, 1600);
+  }
+
+  function collectSets() {
+    var rows = $("setRows").querySelectorAll(".setrow");
+    var out = [];
+    for (var i = 0; i < rows.length; i++) {
+      var w = parseFloat(rows[i].querySelector(".inp-w").value);
+      var r = parseFloat(rows[i].querySelector(".inp-r").value);
+      out.push({ w: isNaN(w) ? 0 : w, r: isNaN(r) ? "" : r });
+    }
+    return out;
+  }
+
+  function persistSets(key) {
+    var sets = collectSets();
+    var all = loadLog();
+    var arr = (all[key] || []).slice();
+    var today = todayISO();
+    var idx = -1;
+    for (var i = 0; i < arr.length; i++) if (arr[i].d === today) idx = i;
+    var entry = { d: today, sets: sets };
+    if (idx >= 0) arr[idx] = entry; else arr.push(entry);
+    arr.sort(function (a, b) { return a.d < b.d ? 1 : -1; });
+    all[key] = arr.slice(0, 40);
+    writeLog(all);
+    flashSaved();
+  }
+
+  function renderHistory(key) {
+    var all = loadLog();
+    var arr = (all[key] || []).slice().sort(function (a, b) { return a.d < b.d ? 1 : -1; });
+    var box = $("histList");
+    if (!box) return;
+    if (!arr.length) {
+      box.innerHTML = '<div class="hitem">لسه مفيش تسجيل للتمرين ده.</div>';
+      return;
+    }
+    var html = "";
+    for (var i = 0; i < arr.length; i++) {
+      var s = arr[i].sets || [];
+      var line = [];
+      for (var j = 0; j < s.length; j++) line.push(fmtSet(s[j]));
+      html += '<div class="hitem"><b>' + shortDate(arr[i].d) + '</b> · ' + line.join(" · ") + '</div>';
+    }
+    box.innerHTML = html;
+  }
+
+  function mountLog(sys, item) {
+    var key = sys.key + "|" + item.s;
+    var all = loadLog();
+    var arr = (all[key] || []).slice().sort(function (a, b) { return a.d < b.d ? 1 : -1; });
+    var today = todayISO(), todayS = null, prev = null;
+    for (var i = 0; i < arr.length; i++) {
+      if (arr[i].d === today) { todayS = arr[i]; }
+      else if (!prev) { prev = arr[i]; }
+    }
+
+    var html = "", anyPrev = false;
+    for (var n = 0; n < item.sets; n++) {
+      var pv = prev && prev.sets && prev.sets[n] ? prev.sets[n] : null;
+      var cv = todayS && todayS.sets && todayS.sets[n] ? todayS.sets[n] : null;
+      if (pv) anyPrev = true;
+      var w = cv && cv.w != null ? cv.w : (pv && pv.w != null ? pv.w : 0);
+      var r = cv && cv.r != null ? cv.r : "";
+      html +=
+        '<div class="setblock">' +
+          '<div class="setrow">' +
+            '<span class="setnum">' + (n + 1) + '</span>' +
+            '<div class="field"><span class="flabel">الوزن كجم</span>' +
+              '<div class="step"><button data-op="w-" aria-label="أنقص الوزن">−</button>' +
+                '<input class="inp-w" type="number" inputmode="decimal" step="2.5" min="0" value="' + w + '">' +
+                '<button data-op="w+" aria-label="زود الوزن">+</button></div>' +
+            '</div>' +
+            '<div class="field"><span class="flabel">التكرار</span>' +
+              '<div class="step"><button data-op="r-" aria-label="أنقص التكرار">−</button>' +
+                '<input class="inp-r" type="number" inputmode="numeric" step="1" min="0" value="' + r + '">' +
+                '<button data-op="r+" aria-label="زود التكرار">+</button></div>' +
+            '</div>' +
+          '</div>' +
+          (pv ? '<div class="lastrow">آخر مرة: ' + fmtSet(pv) + ' · ' + shortDate(prev.d) + '</div>' : '') +
+        '</div>';
+    }
+    if (!anyPrev) html += '<div class="lastrow" style="padding-inline-start:0">مفيش تسجيل قديم للتمرين ده، دي أول مرة.</div>';
+    $("setRows").innerHTML = html;
+    $("saveNote").textContent = "";
+    $("saveNote").className = "save-note";
+
+    var rows = $("setRows");
+    rows.onclick = function (e) {
+      var b = e.target.closest ? e.target.closest("button[data-op]") : null;
+      if (!b) return;
+      var row = b.closest(".setrow");
+      var op = b.getAttribute("data-op");
+      var isW = op.charAt(0) === "w";
+      var inp = row.querySelector(isW ? ".inp-w" : ".inp-r");
+      var step = isW ? 2.5 : 1;
+      var v = parseFloat(inp.value);
+      if (isNaN(v)) v = 0;
+      v = op.charAt(1) === "+" ? v + step : Math.max(0, v - step);
+      inp.value = isW ? (Math.round(v * 10) / 10) : v;
+      persistSets(key);
+    };
+    rows.oninput = function () { persistSets(key); };
+
+    var hb = $("histBtn"), hl = $("histList");
+    hb.onclick = function () {
+      if (hl.hidden) { renderHistory(key); hl.hidden = false; hb.textContent = "اقفل السجل"; }
+      else { hl.hidden = true; hb.textContent = "السجل السابق"; }
+    };
   }
 
   /* ---------- routing ---------- */
