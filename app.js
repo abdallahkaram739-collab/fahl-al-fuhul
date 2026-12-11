@@ -317,6 +317,7 @@
     for (var n = 0; n < item.sets; n++) {
       var pv = prev && prev.sets && prev.sets[n] ? prev.sets[n] : null;
       var cv = todayS && todayS.sets && todayS.sets[n] ? todayS.sets[n] : null;
+      if (pv && ((pv.w || 0) === 0 && (pv.r === "" || pv.r == null))) pv = null;
       if (pv) anyPrev = true;
       var w = cv && cv.w != null ? cv.w : (pv && pv.w != null ? pv.w : 0);
       var r = cv && cv.r != null ? cv.r : "";
