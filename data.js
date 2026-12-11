@@ -289,6 +289,54 @@ var SYSTEMS = [
     ]
   },
   {
+    key: "arnold",
+    name: "Arnold Split",
+    ar: "أرنولد",
+    desc: "صدر وظهر مع بعض، كتف وذراع مع بعض، وأرجل، والدورة بتتكرر مرتين في الأسبوع.",
+    daysPerWeek: 6,
+    days: [
+      { key: "chest-back-a", name: "صدر وظهر", focus: "صدر · ظهر", items: [
+        { s: "bench", sets: 4, reps: "6-8", rest: "120 ث" },
+        { s: "bb_row", sets: 4, reps: "6-8", rest: "120 ث" },
+        { s: "incline_db", sets: 3, reps: "10-12", rest: "90 ث" },
+        { s: "pulldown", sets: 3, reps: "10-12", rest: "90 ث" }
+      ]},
+      { key: "shoulders-arms-a", name: "كتف وذراع", focus: "كتف · بايسبس · ترايسبس", ss: true, items: [
+        { s: "bb_press", sets: 4, reps: "6-8", rest: "120 ث" },
+        { s: "lateral", sets: 3, reps: "12-15", rest: "بعد A2", ss: "A1" },
+        { s: "facepull", sets: 3, reps: "15-20", rest: "بعد A2", ss: "A2" },
+        { s: "curl", sets: 3, reps: "10-12", rest: "بعد B2", ss: "B1" },
+        { s: "pushdown", sets: 3, reps: "12-15", rest: "بعد B2", ss: "B2" }
+      ]},
+      { key: "legs-a", name: "أرجل", focus: "كواد · هامسترنج · سمانة", items: [
+        { s: "squat", sets: 4, reps: "6-8", rest: "150 ث" },
+        { s: "rdl", sets: 3, reps: "8-10", rest: "120 ث" },
+        { s: "legpress", sets: 3, reps: "10-12", rest: "90 ث" },
+        { s: "calf", sets: 4, reps: "15", rest: "60 ث" }
+      ]},
+      { key: "chest-back-b", name: "صدر وظهر", focus: "صدر · ظهر", items: [
+        { s: "incline_db", sets: 4, reps: "8-10", rest: "90 ث" },
+        { s: "cable_row", sets: 4, reps: "10-12", rest: "90 ث" },
+        { s: "crossover", sets: 3, reps: "12-15", rest: "60 ث" },
+        { s: "chinup", sets: 3, reps: "6-10", rest: "90 ث" }
+      ]},
+      { key: "shoulders-arms-b", name: "كتف وذراع", focus: "كتف · بايسبس · ترايسبس", ss: true, items: [
+        { s: "db_press", sets: 4, reps: "8-10", rest: "90 ث" },
+        { s: "lateral", sets: 3, reps: "15", rest: "بعد A2", ss: "A1" },
+        { s: "hammer", sets: 3, reps: "10-12", rest: "بعد A2", ss: "A2" },
+        { s: "curl", sets: 3, reps: "10-12", rest: "بعد B2", ss: "B1" },
+        { s: "dips", sets: 3, reps: "8-12", rest: "بعد B2", ss: "B2" }
+      ]},
+      { key: "legs-b", name: "أرجل", focus: "خلفية · كواد · سمانة", ss: true, items: [
+        { s: "deadlift", sets: 3, reps: "5", rest: "180 ث" },
+        { s: "lunge", sets: 3, reps: "10 لكل رجل", rest: "90 ث" },
+        { s: "legext", sets: 3, reps: "12-15", rest: "بعد A2", ss: "A1" },
+        { s: "legcurl", sets: 3, reps: "12-15", rest: "بعد A2", ss: "A2" },
+        { s: "calf", sets: 4, reps: "15-20", rest: "60 ث" }
+      ]}
+    ]
+  },
+  {
     key: "strength-5x5",
     name: "Strength 5x5",
     ar: "قوة 5×5",
