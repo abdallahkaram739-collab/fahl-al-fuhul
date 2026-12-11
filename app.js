@@ -18,7 +18,7 @@
         '<a class="sys" href="#/' + s.key + '" data-nav>' +
           '<span class="sys-num">' + pad(i + 1) + '</span>' +
           '<div class="sys-main">' +
-            '<div class="sys-row"><h2>' + s.name + '</h2><span class="sys-ar">' + s.ar + '</span></div>' +
+            '<div class="sys-row"><h2>' + s.ar + '</h2><span class="sys-ar">' + s.name + '</span></div>' +
             '<div class="sys-desc">' + s.desc + '</div>' +
             '<div class="sys-days"><b>' + s.daysPerWeek + ' أيام</b> في الأسبوع · ' + s.days.length + ' حصص</div>' +
           '</div>' +
@@ -67,7 +67,7 @@
   }
 
   function renderDay(sys, day) {
-    $("dayCrumb").textContent = sys.name;
+    $("dayCrumb").textContent = sys.ar + " · " + sys.name;
     $("dayTitle").textContent = day.name;
     $("dayMeta").textContent = day.focus + " · " + day.items.length + " تمارين";
 
