@@ -175,22 +175,21 @@
 
   .timer-card{
     position:sticky;top:8px;z-index:30;
-    display:flex;align-items:center;gap:12px;
-    margin-top:16px;padding:12px 14px;
-    background:#161618;border:1.5px solid var(--line);border-radius:18px;box-shadow:0 10px 24px rgba(0,0,0,.65);
-    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    margin-top:16px;padding:12px 14px 14px;
+    background:#161618;border:1.5px solid var(--line);border-radius:18px;
+    box-shadow:0 10px 24px rgba(0,0,0,.65);
     transition:background .18s ease,border-color .18s ease;
   }
   .timer-card.run{border-color:var(--accent-line);background:linear-gradient(180deg,#2b1418,#1c1114)}
   .timer-card.done{background:var(--accent);border-color:var(--accent)}
   .timer-card.done .t-time,.timer-card.done .t-sub{color:#fff}
-  .t-time{font-size:34px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;direction:ltr;text-align:left}
-  .t-sub{font-size:12px;color:var(--muted);margin-top:5px}
-  .t-btn{
-    margin-inline-start:auto;min-height:50px;padding:0 18px;border-radius:14px;
-    background:var(--accent);color:#fff;font-weight:800;font-size:15px;white-space:nowrap;
-  }
-  .t-btn.alt{background:var(--card-2);color:var(--txt);border:1.5px solid var(--line)}
+  .t-top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .t-time{font-size:40px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums;direction:ltr;text-align:left;color:var(--txt)}
+  .t-sub{font-size:12.5px;color:var(--muted)}
+  .t-actions{display:flex;gap:8px;margin-top:12px}
+  .t-actions .t-btn{flex:1 1 0;min-height:50px;padding:0 10px;border-radius:14px;background:var(--accent);color:#fff;font-weight:800;font-size:16px;white-space:nowrap}
+  .t-actions .t-btn.stop{background:transparent;color:#e2e2e7;border:1.5px solid #55555f}
+  .t-actions .t-btn:active{opacity:.85}
 
   .sets{display:grid;gap:12px;margin-top:12px}
   .setblock{display:grid;gap:4px}
@@ -297,11 +296,14 @@
       <div class="stat"><b id="exRest">90 ث</b><span>راحة</span></div>
     </div>
     <div class="timer-card" id="timerCard">
-      <div>
-        <div class="t-time" id="timerTime">01:30</div>
+      <div class="t-top">
+        <div class="t-time" id="timerTime">02:00</div>
         <div class="t-sub" id="timerSub">راحة التمرين</div>
       </div>
-      <button class="t-btn" id="timerBtn">ابدأ الراحة</button>
+      <div class="t-actions">
+        <button class="t-btn" id="timerStart">ابدأ الراحة</button>
+        <button class="t-btn stop" id="timerStop" hidden>إيقاف</button>
+      </div>
     </div>
 
     <h2 class="sec">طريقة الأداء</h2>

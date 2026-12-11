@@ -161,50 +161,61 @@
     } catch (e) {}
   }
 
-  function paintTimer(restSec) {
+  function paintTimer() {
     var card = $("timerCard");
     if (!card) return;
-    var t = $("timerTime"), sub = $("timerSub"), btn = $("timerBtn");
-    card.className = "timer-card" + (timer.running ? " run" : "") + (timer.done ? " done" : "");
+    var t = $("timerTime"), sub = $("timerSub");
+    var startB = $("timerStart"), stopB = $("timerStop");
+    var cls = "timer-card";
+    if (timer.running) cls += " run";
+    else if (timer.done) cls += " done";
+    card.className = cls;
+
     if (timer.running) {
       t.textContent = fmt(timer.endAt - Date.now());
       sub.textContent = "باقي من الراحة";
-      btn.textContent = "من الأول";
-      btn.className = "t-btn alt";
+      startB.hidden = true; stopB.hidden = false;
     } else if (timer.done) {
       t.textContent = "00:00";
       sub.textContent = "خلصت الراحة، يلا الجولة الجاية";
-      btn.textContent = "راحة تانية";
-      btn.className = "t-btn";
+      startB.hidden = false; stopB.hidden = true;
+      startB.textContent = "راحة تانية";
     } else {
-      t.textContent = fmt((restSec || timer.sec) * 1000);
-      sub.textContent = "راحة " + (restSec || timer.sec) + " ث";
-      btn.textContent = "ابدأ الراحة";
-      btn.className = "t-btn";
+      t.textContent = fmt(timer.sec * 1000);
+      sub.textContent = "راحة " + timer.sec + " ث";
+      startB.hidden = false; stopB.hidden = true;
+      startB.textContent = "ابدأ الراحة";
     }
   }
 
-  function tickTimer(restSec) {
+  function tickTimer() {
     if (!timer.running) return;
     if (timer.endAt - Date.now() <= 0) {
       timer.running = false;
       timer.done = true;
       if (timer.iv) { clearInterval(timer.iv); timer.iv = null; }
-      paintTimer(restSec);
+      paintTimer();
       beep();
       return;
     }
-    paintTimer(restSec);
+    paintTimer();
   }
 
-  function startTimer(restSec) {
-    timer.sec = restSec;
-    timer.endAt = Date.now() + restSec * 1000;
+  function startTimer(sec) {
+    timer.sec = sec || timer.sec;
+    timer.endAt = Date.now() + timer.sec * 1000;
     timer.running = true;
     timer.done = false;
     if (timer.iv) clearInterval(timer.iv);
-    timer.iv = setInterval(function () { tickTimer(restSec); }, 250);
-    paintTimer(restSec);
+    timer.iv = setInterval(tickTimer, 250);
+    paintTimer();
+  }
+
+  function stopTimer() {
+    timer.running = false;
+    timer.done = false;
+    if (timer.iv) { clearInterval(timer.iv); timer.iv = null; }
+    paintTimer();
   }
 
   function mountTimer(item) {
@@ -212,13 +223,9 @@
     var restSec = m ? parseInt(m[1], 10) : 60;
     var card = $("timerCard");
     if (!card) return;
-    card.style.display = "flex";
-    if (timer.running) {
-      timer.iv = timer.iv || setInterval(function () { tickTimer(restSec); }, 250);
-    }
-    paintTimer(restSec);
-    var btn = $("timerBtn");
-    btn.onclick = function () {
+    if (!timer.running && !timer.done) timer.sec = restSec;
+
+    $("timerStart").onclick = function () {
       try {
         var AC = window.AudioContext || window.webkitAudioContext;
         if (AC && !timer.ac) timer.ac = new AC();
@@ -226,6 +233,13 @@
       } catch (e) {}
       startTimer(restSec);
     };
+    $("timerStop").onclick = stopTimer;
+
+    if (timer.running) {
+      if (timer.iv) clearInterval(timer.iv);
+      timer.iv = setInterval(tickTimer, 250);
+    }
+    paintTimer();
   }
 
   /* ---------- weight log ---------- */
