@@ -97,10 +97,11 @@
       for (var g = 0; g < group.length; g++) cards += exCard(sys, day, group[g], group[g].ss, block + g);
       html +=
         '<div class="ss">' +
-          '<p class="ss-note"><span class="ss-tag">سوبر سيت ' + esc(letter) + '</span> ' +
+          '<span class="ss-mark num" aria-hidden="true">' + esc(letter) + '</span>' +
+          '<p class="ss-note">سوبر سيت: ' +
             esc(group.map(function (x) { return x.ss; }).join(" بعدين ")) +
-            ' على طول من غير راحة، وبعد ما تخلص الاتنين ارتاح.</p>' +
-          cards +
+            ' من غير راحة بينهم، وبعد المجموعة رتاح.</p>' +
+          '<div class="ss-pair">' + cards + '</div>' +
         '</div>';
       block += group.length;
     }

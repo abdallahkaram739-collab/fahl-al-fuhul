@@ -188,21 +188,21 @@
     box-shadow:inset 0 0 0 1px rgba(243,240,234,.14);
   }
 
-  /* ---------- سوبر سيت ---------- */
-  .ss{display:block}
-  .ss-note{
-    display:flex;align-items:flex-start;gap:8px;
-    padding:2px 8px 8px;font-size:var(--t-sm);color:var(--ink-2);line-height:1.55;
+  /* ---------- سوبر سيت ----------
+     حرف المجموعة في الهامش، وخط رفيع بينزل منه بيضم التمرينين لبعض. */
+  .ss{position:relative;display:block;margin-top:6px;padding-inline-start:20px}
+  .ss::before{
+    content:"";position:absolute;top:20px;bottom:2px;inset-inline-start:4px;width:2px;border-radius:2px;
+    background:linear-gradient(180deg, rgba(255,59,48,.62), rgba(255,59,48,.14));
   }
-  .ss-note::before{content:"";flex:0 0 auto;width:2px;align-self:stretch;border-radius:2px;background:var(--accent);opacity:.75}
+  .ss-mark{
+    position:absolute;top:2px;inset-inline-start:0;width:10px;text-align:center;
+    font-family:var(--font-num);font-size:var(--t-xs);font-weight:700;line-height:1.35;color:var(--accent-ink);
+  }
+  .ss-note{margin:0 0 14px;font-size:var(--t-sm);color:var(--ink-2);line-height:1.65}
+  .ss-pair{display:grid;gap:12px}
   .ss-tag{font-family:var(--font-num);font-size:var(--t-xs);font-weight:600;color:var(--accent-ink);letter-spacing:.04em}
   .card-ss .card-idx{color:var(--accent-ink);font-weight:600}
-  .card-ss{box-shadow:
-      inset 0 1px 0 rgba(255,255,255,.22),
-      inset 0 -1px 0 rgba(0,0,0,.45),
-      inset 0 0 0 1px rgba(255,59,48,.16),
-      0 20px 42px -24px rgba(0,0,0,.95),
-      0 2px 10px rgba(0,0,0,.4);}
 
   /* ---------- رجوع ---------- */
   .back-row{display:flex;align-items:center;gap:8px;margin-bottom:16px}
