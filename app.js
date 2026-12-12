@@ -1,102 +1,108 @@
+/* فحل الفحول — تشغيل الموقع: الشاشات، التايمر، وسجل الأوزان. */
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
-  var CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>';
+  var CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
+  var screens = ["screen-home", "screen-system", "screen-day", "screen-ex"];
   var navCount = 0;
-  var route = { name: "home" };
+  var depth = 0;
 
   function pad(n) { return n < 10 ? "0" + n : String(n); }
   function sysByKey(k) { return SYSTEMS.filter(function (s) { return s.key === k; })[0]; }
   function dayByKey(sys, k) { return sys.days.filter(function (d) { return d.key === k; })[0]; }
+  function esc(v) {
+    return String(v == null ? "" : v).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+  function stagger(i) { return i < 8 ? ' style="--i:' + i + '"' : ""; }
+  function card(cls, href, inner, i) {
+    return '<a class="card glass ' + cls + ' card-anim" href="' + href + '" data-nav' + stagger(i) + '>' + inner + '</a>';
+  }
 
   /* ---------- home ---------- */
   function renderHome() {
+    var days = 0;
+    for (var k = 0; k < SYSTEMS.length; k++) days += SYSTEMS[k].days.length;
+    if ($("homeCount")) $("homeCount").textContent = SYSTEMS.length + " أنظمة · " + days + " حصة";
     var html = "";
     for (var i = 0; i < SYSTEMS.length; i++) {
       var s = SYSTEMS[i];
-      html +=
-        '<a class="sys" href="#/' + s.key + '" data-nav>' +
-          '<span class="sys-num">' + pad(i + 1) + '</span>' +
-          '<div class="sys-main">' +
-            '<div class="sys-row"><h2>' + s.ar + '</h2><span class="sys-ar">' + s.name + '</span></div>' +
-            '<div class="sys-desc">' + s.desc + '</div>' +
-            '<div class="sys-days"><b>' + s.daysPerWeek + ' أيام</b> في الأسبوع · ' + s.days.length + ' حصص</div>' +
-          '</div>' +
-          CHEV +
-        '</a>';
+      html += card("", "#/" + esc(s.key),
+        '<span class="card-idx num">' + pad(i + 1) + '</span>' +
+        '<span class="card-main">' +
+          '<span class="card-name">' + esc(s.ar) + '</span>' +
+          '<span class="card-en">' + esc(s.name) + '</span>' +
+          '<span class="card-desc">' + esc(s.desc) + '</span>' +
+          '<span class="card-meta"><b>' + s.daysPerWeek + '</b> أيام في الأسبوع · <b>' + s.days.length + '</b> حصص</span>' +
+        '</span>' + CHEV, i);
     }
     $("sysList").innerHTML = html;
   }
 
   /* ---------- system ---------- */
   function renderSystem(sys) {
-    $("sysTitle").textContent = sys.ar + " · " + sys.name;
+    $("sysTitle").textContent = sys.ar;
+    $("sysEn").textContent = sys.name;
     $("sysDesc").textContent = sys.desc;
-    $("sysWeeks").textContent = "بتتمرن " + sys.daysPerWeek + " أيام في الأسبوع";
+    $("sysMeta").innerHTML =
+      '<span><b>' + sys.daysPerWeek + '</b> أيام في الأسبوع</span>' +
+      '<span><b>' + sys.days.length + '</b> حصص</span>';
 
     var html = "";
     for (var i = 0; i < sys.days.length; i++) {
       var d = sys.days[i];
       var ss = d.items.filter(function (x) { return x.ss; }).length;
-      html +=
-        '<a class="daycard" href="#/' + sys.key + '/' + d.key + '" data-nav>' +
-          '<div class="daycard-main">' +
-            '<h3>' + d.name + '</h3>' +
-            '<p>' + d.focus + ' · ' + d.items.length + ' تمارين' + (ss ? ' · سوبر سيت' : '') + '</p>' +
-          '</div>' +
-          CHEV +
-        '</a>';
+      html += card("", "#/" + esc(sys.key) + "/" + esc(d.key),
+        '<span class="card-idx num">' + pad(i + 1) + '</span>' +
+        '<span class="card-main">' +
+          '<span class="card-name">' + esc(d.name) + '</span>' +
+          '<span class="card-meta"><b>' + d.items.length + '</b> تمارين · ' + esc(d.focus) +
+            (ss ? ' · سوبر سيت' : '') + '</span>' +
+        '</span>' + CHEV, i);
     }
     $("dayList").innerHTML = html;
   }
 
   /* ---------- day ---------- */
-  function exCard(sys, day, item, label) {
-    var e = EX[item.s];
-    return '<a class="ex" href="#/' + sys.key + '/' + day.key + '/' + item.s + '" data-nav>' +
-      (label ? '<span class="ss-label">' + label + '</span>' : '') +
-      '<img class="ex-thumb" src="img/' + item.s + '-th.jpg" alt="" loading="lazy" width="64" height="64">' +
-      '<div class="ex-main">' +
-        '<h3>' + e.name + '</h3>' +
-        '<div class="ex-en-name">' + e.en + '</div>' +
-        '<div class="ex-meta"><span><b>' + item.sets + '</b> جولات</span><span><b>' + item.reps + '</b> تكرار</span></div>' +
-        '<div class="ex-mus">' + e.muscle + ' · راحة ' + item.rest + '</div>' +
-      '</div>' +
-      CHEV +
-    '</a>';
+  function exCard(sys, day, item, label, i) {
+    var e = EX[item.s] || { name: item.s, en: "", muscle: "" };
+    return card(item.ss ? "card-ss" : "", "#/" + esc(sys.key) + "/" + esc(day.key) + "/" + esc(item.s),
+      '<span class="card-idx num">' + esc(label || pad(i + 1)) + '</span>' +
+      '<img class="thumb" src="img/' + esc(item.s) + '-th.jpg" alt="" loading="lazy" width="56" height="56">' +
+      '<span class="card-main">' +
+        '<span class="card-name">' + esc(e.name) + '</span>' +
+        '<span class="card-en">' + esc(e.en) + '</span>' +
+        '<span class="card-meta"><b>' + item.sets + '</b> جولات · <b class="num">' + esc(item.reps) + '</b> تكرار · راحة <b>' + esc(item.rest) + '</b></span>' +
+      '</span>' + CHEV, i);
   }
 
   function renderDay(sys, day) {
-    $("dayCrumb").textContent = sys.ar + " · " + sys.name;
+    $("dayCrumb").textContent = sys.ar;
     $("dayTitle").textContent = day.name;
-    $("dayMeta").textContent = day.focus + " · " + day.items.length + " تمارين";
+    $("dayMeta").innerHTML =
+      '<span>' + esc(day.focus) + '</span><span><b>' + day.items.length + '</b> تمارين</span>';
 
     var html = "";
-    var i = 0;
+    var i = 0, block = 0;
     while (i < day.items.length) {
       var it = day.items[i];
-      if (!it.ss) {
-        html += '<div class="exlist">' + exCard(sys, day, it, "") + '</div>';
-        i++;
-        continue;
-      }
+      if (!it.ss) { html += exCard(sys, day, it, "", block++); i++; continue; }
       var letter = it.ss.charAt(0);
       var group = [];
       while (i < day.items.length && day.items[i].ss && day.items[i].ss.charAt(0) === letter) {
-        group.push(day.items[i]);
-        i++;
+        group.push(day.items[i]); i++;
       }
       var cards = "";
-      for (var g = 0; g < group.length; g++) cards += exCard(sys, day, group[g], group[g].ss);
+      for (var g = 0; g < group.length; g++) cards += exCard(sys, day, group[g], group[g].ss, block + g);
       html +=
-        '<div class="ss-group">' +
-          '<div class="ss-head">' +
-            '<span class="ss-badge">سوبر سيت ' + letter + '</span>' +
-            '<span class="ss-note">اعمل ' + group.map(function (x) { return x.ss; }).join(' بعدين ') +
-            ' على طول من غير راحة، وبعد ما تخلص الاتنين ارتاح.</span>' +
-          '</div>' +
-          '<div class="exlist">' + cards + '</div>' +
+        '<div class="ss">' +
+          '<p class="ss-note"><span class="ss-tag">سوبر سيت ' + esc(letter) + '</span> ' +
+            esc(group.map(function (x) { return x.ss; }).join(" بعدين ")) +
+            ' على طول من غير راحة، وبعد ما تخلص الاتنين ارتاح.</p>' +
+          cards +
         '</div>';
+      block += group.length;
     }
     $("dayBody").innerHTML = html;
   }
@@ -108,14 +114,12 @@
     $("exCrumb").textContent = day.name;
     $("exName").textContent = e.name;
     $("exEn").textContent = e.en;
-
-    var chips = '<span class="chip">' + e.muscle + '</span>';
-    if (item.ss) chips += '<span class="chip">سوبر سيت ' + item.ss + '</span>';
-    $("exChips").innerHTML = chips;
-
-    $("exSets").textContent = item.sets;
-    $("exReps").textContent = item.reps;
-    $("exRest").textContent = item.rest;
+    $("exMeta").innerHTML =
+      '<span><b>' + item.sets + '</b> جولات</span>' +
+      '<span><b class="num">' + esc(item.reps) + '</b> تكرار</span>' +
+      '<span>راحة <b>' + esc(item.rest) + '</b></span>' +
+      (e.muscle ? '<span>' + esc(e.muscle) + '</span>' : "") +
+      (item.ss ? '<span class="ss-tag">سوبر سيت ' + esc(item.ss) + '</span>' : "");
 
     $("demo1").src = "img/" + item.s + "-0.jpg";
     $("demo2").src = "img/" + item.s + "-1.jpg";
@@ -124,16 +128,17 @@
 
     var html = "";
     for (var i = 0; i < e.steps.length; i++) {
-      html += '<li><span class="num">' + (i + 1) + '</span><p>' + e.steps[i] + '</p></li>';
+      html += '<li><span class="n">' + pad(i + 1) + '</span><p>' + esc(e.steps[i]) + '</p></li>';
     }
     $("exSteps").innerHTML = html;
+    $("setsCount").textContent = item.sets + " جولات";
     mountTimer(item);
     mountLog(sys, item);
     return true;
   }
 
   /* ---------- rest timer ---------- */
-  var timer = { sec: 90, endAt: 0, running: false, done: false, ac: null, iv: null };
+  var timer = { sec: 90, total: 90, endAt: 0, running: false, done: false, iv: null, shown: -1, ac: null };
 
   function fmt(ms) {
     var s = Math.max(0, Math.ceil(ms / 1000));
@@ -159,86 +164,84 @@
         o.start(t0 + off); o.stop(t0 + off + 0.22);
       });
     } catch (e) {}
+    try { if (navigator.vibrate) navigator.vibrate([50, 70, 50]); } catch (e) {}
+  }
+
+  function setBar(left) {
+    var fill = $("timerFill");
+    if (!fill) return;
+    var p = timer.total > 0 ? Math.max(0, Math.min(1, left / (timer.total * 1000))) : 0;
+    fill.style.transform = "scaleX(" + p + ")";
   }
 
   function paintTimer() {
     var card = $("timerCard");
     if (!card) return;
-    var t = $("timerTime"), sub = $("timerSub");
-    var startB = $("timerStart"), stopB = $("timerStop");
-    var cls = "timer-card";
-    if (timer.running) cls += " run";
-    else if (timer.done) cls += " done";
-    card.className = cls;
+    var startB = $("timerStart"), stopB = $("timerStop"), label = $("timerLabel");
+    card.className = "timer glass " + (timer.running ? "run" : timer.done ? "done" : "idle");
+    if ($("timerTotal")) $("timerTotal").textContent = timer.running ? fmt(timer.total * 1000) : "";
 
     if (timer.running) {
-      t.textContent = fmt(timer.endAt - Date.now());
-      sub.textContent = "باقي من الراحة";
+      label.textContent = "باقي من الراحة";
       startB.hidden = true; stopB.hidden = false;
     } else if (timer.done) {
-      t.textContent = "00:00";
-      sub.textContent = "خلصت الراحة، يلا الجولة الجاية";
+      $("timerTime").textContent = "00:00";
+      label.textContent = "خلصت الراحة، يلا الجولة الجاية";
+      setBar(0);
       startB.hidden = false; stopB.hidden = true;
       startB.textContent = "راحة تانية";
     } else {
-      t.textContent = fmt(timer.sec * 1000);
-      sub.textContent = "راحة " + timer.sec + " ث";
+      $("timerTime").textContent = fmt(timer.total * 1000);
+      label.textContent = "راحة " + timer.total + " ث";
+      setBar(timer.total * 1000);
       startB.hidden = false; stopB.hidden = true;
       startB.textContent = "ابدأ الراحة";
     }
   }
 
-  function tickTimer() {
+  function tick() {
     if (!timer.running) return;
-    if (timer.endAt - Date.now() <= 0) {
-      timer.running = false;
-      timer.done = true;
-      if (timer.iv) { clearInterval(timer.iv); timer.iv = null; }
-      paintTimer();
-      beep();
-      return;
-    }
-    paintTimer();
+    var left = timer.endAt - Date.now();
+    if (left <= 0) { finishTimer(); return; }
+    setBar(left);
+    var sec = Math.ceil(left / 1000);
+    if (sec !== timer.shown) { timer.shown = sec; $("timerTime").textContent = fmt(left); }
   }
 
-  function startTimer(sec) {
-    timer.sec = sec || timer.sec;
-    timer.endAt = Date.now() + timer.sec * 1000;
-    timer.running = true;
-    timer.done = false;
+  function startTimer() {
+    timer.endAt = Date.now() + timer.total * 1000;
+    timer.running = true; timer.done = false; timer.shown = -1;
     if (timer.iv) clearInterval(timer.iv);
-    timer.iv = setInterval(tickTimer, 250);
     paintTimer();
+    timer.iv = setInterval(tick, 200);
   }
 
   function stopTimer() {
-    timer.running = false;
-    timer.done = false;
+    timer.running = false; timer.done = false;
     if (timer.iv) { clearInterval(timer.iv); timer.iv = null; }
     paintTimer();
   }
 
-  function mountTimer(item) {
-    var m = /(\d+)/.exec(item.rest || "");
-    var restSec = m ? parseInt(m[1], 10) : 60;
-    var card = $("timerCard");
-    if (!card) return;
-    if (!timer.running && !timer.done) timer.sec = restSec;
+  function finishTimer() {
+    timer.running = false; timer.done = true;
+    if (timer.iv) { clearInterval(timer.iv); timer.iv = null; }
+    paintTimer();
+    beep();
+  }
 
+  function mountTimer(item) {
+    var m = /(\d+)\s*ث/.exec(item.rest || "");
+    var restSec = m ? parseInt(m[1], 10) : 60;
+    if (!timer.running) { timer.done = false; timer.total = restSec; timer.sec = restSec; }
     $("timerStart").onclick = function () {
       try {
         var AC = window.AudioContext || window.webkitAudioContext;
         if (AC && !timer.ac) timer.ac = new AC();
         if (timer.ac && timer.ac.state === "suspended") timer.ac.resume();
       } catch (e) {}
-      startTimer(restSec);
+      startTimer();
     };
     $("timerStop").onclick = stopTimer;
-
-    if (timer.running) {
-      if (timer.iv) clearInterval(timer.iv);
-      timer.iv = setInterval(tickTimer, 250);
-    }
     paintTimer();
   }
 
@@ -249,9 +252,7 @@
   function loadLog() {
     try { return JSON.parse(localStorage.getItem(LOG_KEY) || "{}") || {}; } catch (e) { return {}; }
   }
-  function writeLog(o) {
-    try { localStorage.setItem(LOG_KEY, JSON.stringify(o)); } catch (e) {}
-  }
+  function writeLog(o) { try { localStorage.setItem(LOG_KEY, JSON.stringify(o)); } catch (e) {} }
   function todayISO() {
     var d = new Date();
     return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
@@ -266,14 +267,14 @@
   function flashSaved() {
     var n = $("saveNote");
     if (!n) return;
-    n.textContent = "اتحفظ ✓";
+    n.textContent = "اتحفظ";
     n.className = "save-note on";
     if (saveFlash) clearTimeout(saveFlash);
     saveFlash = setTimeout(function () { n.className = "save-note"; }, 1600);
   }
 
   function collectSets() {
-    var rows = $("setRows").querySelectorAll(".setrow");
+    var rows = $("setRows").querySelectorAll(".setblock[data-set]");
     var out = [];
     for (var i = 0; i < rows.length; i++) {
       var w = parseFloat(rows[i].querySelector(".inp-w").value);
@@ -281,6 +282,16 @@
       out.push({ w: isNaN(w) ? 0 : w, r: isNaN(r) ? "" : r });
     }
     return out;
+  }
+
+  function markLogged() {
+    var rows = $("setRows").querySelectorAll(".setblock[data-set]");
+    for (var i = 0; i < rows.length; i++) {
+      var w = rows[i].querySelector(".inp-w").value;
+      var r = rows[i].querySelector(".inp-r").value;
+      if ((parseFloat(w) || 0) > 0 || (parseFloat(r) || 0) > 0) rows[i].classList.add("logged");
+      else rows[i].classList.remove("logged");
+    }
   }
 
   function persistSets(key) {
@@ -295,6 +306,7 @@
     arr.sort(function (a, b) { return a.d < b.d ? 1 : -1; });
     all[key] = arr.slice(0, 40);
     writeLog(all);
+    markLogged();
     flashSaved();
   }
 
@@ -304,7 +316,7 @@
     var box = $("histList");
     if (!box) return;
     if (!arr.length) {
-      box.innerHTML = '<div class="hitem">لسه مفيش تسجيل للتمرين ده.</div>';
+      box.innerHTML = '<div class="hitem"><span>لسه مفيش تسجيل للتمرين ده.</span></div>';
       return;
     }
     var html = "";
@@ -312,7 +324,7 @@
       var s = arr[i].sets || [];
       var line = [];
       for (var j = 0; j < s.length; j++) line.push(fmtSet(s[j]));
-      html += '<div class="hitem"><b>' + shortDate(arr[i].d) + '</b> · ' + line.join(" · ") + '</div>';
+      html += '<div class="hitem"><b>' + esc(shortDate(arr[i].d)) + '</b><span>' + esc(line.join("   ·   ")) + '</span></div>';
     }
     box.innerHTML = html;
   }
@@ -323,8 +335,8 @@
     var arr = (all[key] || []).slice().sort(function (a, b) { return a.d < b.d ? 1 : -1; });
     var today = todayISO(), todayS = null, prev = null;
     for (var i = 0; i < arr.length; i++) {
-      if (arr[i].d === today) { todayS = arr[i]; }
-      else if (!prev) { prev = arr[i]; }
+      if (arr[i].d === today) todayS = arr[i];
+      else if (!prev) prev = arr[i];
     }
 
     var html = "", anyPrev = false;
@@ -336,27 +348,28 @@
       var w = cv && cv.w != null ? cv.w : (pv && pv.w != null ? pv.w : 0);
       var r = cv && cv.r != null ? cv.r : "";
       html +=
-        '<div class="setblock">' +
+        '<div class="setblock" data-set="' + n + '">' +
           '<div class="setrow">' +
-            '<span class="setnum">' + (n + 1) + '</span>' +
-            '<div class="field"><span class="flabel">الوزن كجم</span>' +
-              '<div class="step"><button data-op="w-" aria-label="أنقص الوزن">−</button>' +
-                '<input class="inp-w" type="number" inputmode="decimal" step="2.5" min="0" value="' + w + '">' +
-                '<button data-op="w+" aria-label="زود الوزن">+</button></div>' +
-            '</div>' +
-            '<div class="field"><span class="flabel">التكرار</span>' +
-              '<div class="step"><button data-op="r-" aria-label="أنقص التكرار">−</button>' +
-                '<input class="inp-r" type="number" inputmode="numeric" step="1" min="0" value="' + r + '">' +
-                '<button data-op="r+" aria-label="زود التكرار">+</button></div>' +
-            '</div>' +
+            '<span class="setno num">' + (n + 1) + '</span>' +
+            '<label class="field"><span class="flabel">الوزن كجم</span>' +
+              '<span class="step"><button type="button" data-op="w-" aria-label="أنقص الوزن">−</button>' +
+                '<input class="inp-w" type="number" inputmode="decimal" step="2.5" min="0" value="' + w + '" aria-label="الوزن في الجولة ' + (n + 1) + '">' +
+                '<button type="button" data-op="w+" aria-label="زود الوزن">+</button></span>' +
+            '</label>' +
+            '<label class="field"><span class="flabel">التكرار</span>' +
+              '<span class="step"><button type="button" data-op="r-" aria-label="أنقص التكرار">−</button>' +
+                '<input class="inp-r" type="number" inputmode="numeric" step="1" min="0" value="' + r + '" aria-label="التكرار في الجولة ' + (n + 1) + '">' +
+                '<button type="button" data-op="r+" aria-label="زود التكرار">+</button></span>' +
+            '</label>' +
           '</div>' +
-          (pv ? '<div class="lastrow">آخر مرة: ' + fmtSet(pv) + ' · ' + shortDate(prev.d) + '</div>' : '') +
+          (pv ? '<span class="last">آخر مرة: <span class="num">' + esc(fmtSet(pv)) + ' · ' + esc(shortDate(prev.d)) + '</span></span>' : '') +
         '</div>';
     }
-    if (!anyPrev) html += '<div class="lastrow" style="padding-inline-start:0">مفيش تسجيل قديم للتمرين ده، دي أول مرة.</div>';
+    if (!anyPrev) html += '<div class="setblock"><span class="last" style="padding-inline-start:0">مفيش تسجيل قديم للتمرين ده، دي أول مرة.</span></div>';
     $("setRows").innerHTML = html;
     $("saveNote").textContent = "";
     $("saveNote").className = "save-note";
+    markLogged();
 
     var rows = $("setRows");
     rows.onclick = function (e) {
@@ -370,15 +383,23 @@
       var v = parseFloat(inp.value);
       if (isNaN(v)) v = 0;
       v = op.charAt(1) === "+" ? v + step : Math.max(0, v - step);
-      inp.value = isW ? (Math.round(v * 10) / 10) : v;
+      inp.value = isW ? Math.round(v * 10) / 10 : v;
       persistSets(key);
     };
     rows.oninput = function () { persistSets(key); };
 
     var hb = $("histBtn"), hl = $("histList");
     hb.onclick = function () {
-      if (hl.hidden) { renderHistory(key); hl.hidden = false; hb.textContent = "اقفل السجل"; }
-      else { hl.hidden = true; hb.textContent = "السجل السابق"; }
+      if (hl.hidden) {
+        renderHistory(key);
+        hl.hidden = false;
+        hb.textContent = "اقفل السجل";
+        hb.setAttribute("aria-expanded", "true");
+      } else {
+        hl.hidden = true;
+        hb.textContent = "السجل السابق";
+        hb.setAttribute("aria-expanded", "false");
+      }
     };
   }
 
@@ -390,11 +411,21 @@
     if (p.length === 2) return { name: "day", sys: p[0], day: p[1] };
     return { name: "ex", sys: p[0], day: p[1], slug: p[2] };
   }
-  function show(id) {
-    ["screen-home", "screen-system", "screen-day", "screen-ex"].forEach(function (s) {
-      $(s).hidden = s !== id;
-    });
+
+  function show(id, back) {
+    for (var i = 0; i < screens.length; i++) {
+      var el = $(screens[i]);
+      if (screens[i] === id) {
+        el.hidden = false;
+        el.classList.add("on");
+        el.classList.toggle("is-back", !!back);
+      } else {
+        el.hidden = true;
+        el.classList.remove("on", "is-back");
+      }
+    }
   }
+
   function render() {
     var r = parse(location.hash);
     var sys = r.sys ? sysByKey(r.sys) : null;
@@ -402,15 +433,18 @@
     var day = sys && r.day ? dayByKey(sys, r.day) : null;
     if (r.name === "day" || r.name === "ex") { if (!day) r = { name: "system", sys: sys.key }; }
 
-    if (r.name === "home") { renderHome(); show("screen-home"); }
-    else if (r.name === "system") { renderSystem(sys); show("screen-system"); }
-    else if (r.name === "day") { renderDay(sys, day); show("screen-day"); }
+    var d = r.name === "home" ? 0 : r.name === "system" ? 1 : r.name === "day" ? 2 : 3;
+    var back = d < depth;
+    depth = d;
+
+    if (r.name === "home") { renderHome(); show("screen-home", back); }
+    else if (r.name === "system") { renderSystem(sys); show("screen-system", back); }
+    else if (r.name === "day") { renderDay(sys, day); show("screen-day", back); }
     else {
       var item = day.items.filter(function (x) { return x.s === r.slug; })[0];
-      if (item && renderExercise(sys, day, item)) show("screen-ex");
-      else { renderDay(sys, day); show("screen-day"); r = { name: "day", sys: sys.key, day: day.key }; }
+      if (item && renderExercise(sys, day, item)) show("screen-ex", back);
+      else { renderDay(sys, day); show("screen-day", true); }
     }
-    route = r;
     window.scrollTo(0, 0);
   }
 
@@ -418,8 +452,9 @@
 
   function goBack() {
     if (navCount > 0) { navCount--; history.back(); return; }
-    if (route.name === "ex") return go("#/" + route.sys + "/" + route.day);
-    if (route.name === "day") return go("#/" + route.sys);
+    var r = parse(location.hash);
+    if (r.name === "ex") return go("#/" + r.sys + "/" + r.day);
+    if (r.name === "day") return go("#/" + r.sys);
     go("#/");
   }
 
