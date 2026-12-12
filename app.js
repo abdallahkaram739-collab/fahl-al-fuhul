@@ -15,8 +15,21 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
     });
   }
-  function card(cls, href, inner) {
-    return '<a class="card glass ' + cls + '" href="' + href + '" data-nav>' + inner + '</a>';
+  /* أول خمسة كروت بس هما اللي بيتأخروا، والباقي بيطلع معاهم عشان الطابور ميطولش */
+  function card(o) {
+    var d = o.i == null ? "" : ' style="--i:' + Math.min(o.i, 4) + '"';
+    return '<a class="card ' + (o.cls || "") + '" href="' + o.href + '" data-nav' + d + '>' +
+      '<span class="card-top">' +
+        '<span class="card-idx num">' + o.idx + '</span>' +
+        '<span class="card-main">' + o.main + '</span>' +
+        (o.thumb ? '<img class="thumb" src="' + o.thumb + '" alt="" width="52" height="52"' +
+          (o.eager ? '' : ' loading="lazy"') + '>' : '') +
+        CHEV +
+      '</span>' +
+      '<span class="card-meta">' +
+        o.meta.map(function (m) { return '<span class="m">' + m + '</span>'; }).join("") +
+      '</span>' +
+    '</a>';
   }
 
   /* ---------- home ---------- */
@@ -27,14 +40,15 @@
     var html = "";
     for (var i = 0; i < SYSTEMS.length; i++) {
       var s = SYSTEMS[i];
-      html += card("", "#/" + esc(s.key),
-        '<span class="card-idx num">' + pad(i + 1) + '</span>' +
-        '<span class="card-main">' +
-          '<span class="card-name">' + esc(s.ar) + '</span>' +
-          '<span class="card-en">' + esc(s.name) + '</span>' +
-          '<span class="card-desc">' + esc(s.desc) + '</span>' +
-          '<span class="card-meta"><b>' + s.daysPerWeek + '</b> أيام في الأسبوع · <b>' + s.days.length + '</b> حصص</span>' +
-        '</span>' + CHEV);
+      html += card({
+        href: "#/" + esc(s.key),
+        idx: pad(i + 1),
+        main: '<span class="card-name">' + esc(s.ar) + '</span>' +
+              '<span class="card-en">' + esc(s.name) + '</span>' +
+              '<span class="card-desc">' + esc(s.desc) + '</span>',
+        meta: ['<b>' + s.daysPerWeek + '</b> أيام في الأسبوع', '<b>' + s.days.length + '</b> حصص'],
+        i: i
+      });
     }
     $("sysList").innerHTML = html;
   }
@@ -52,13 +66,13 @@
     for (var i = 0; i < sys.days.length; i++) {
       var d = sys.days[i];
       var ss = d.items.filter(function (x) { return x.ss; }).length;
-      html += card("", "#/" + esc(sys.key) + "/" + esc(d.key),
-        '<span class="card-idx num">' + pad(i + 1) + '</span>' +
-        '<span class="card-main">' +
-          '<span class="card-name">' + esc(d.name) + '</span>' +
-          '<span class="card-meta"><b>' + d.items.length + '</b> تمارين · ' + esc(d.focus) +
-            (ss ? ' · سوبر سيت' : '') + '</span>' +
-        '</span>' + CHEV);
+      html += card({
+        href: "#/" + esc(sys.key) + "/" + esc(d.key),
+        idx: pad(i + 1),
+        main: '<span class="card-name">' + esc(d.name) + '</span>',
+        meta: ['<b>' + d.items.length + '</b> تمارين', esc(d.focus) + (ss ? ' · سوبر سيت' : '')],
+        i: i
+      });
     }
     $("dayList").innerHTML = html;
   }
@@ -66,15 +80,17 @@
   /* ---------- day ---------- */
   function exCard(sys, day, item, label, i) {
     var e = EX[item.s] || { name: item.s, en: "", muscle: "" };
-    var eager = i === 0 ? '' : ' loading="lazy"';
-    return card(item.ss ? "card-ss" : "", "#/" + esc(sys.key) + "/" + esc(day.key) + "/" + esc(item.s),
-      '<span class="card-idx num">' + esc(label || pad(i + 1)) + '</span>' +
-      '<span class="card-main">' +
-        '<span class="card-name">' + esc(e.name) + '</span>' +
-        '<span class="card-en">' + esc(e.en) + '</span>' +
-        '<span class="card-meta"><b>' + item.sets + '</b> جولات · <b class="num">' + esc(item.reps) + '</b> تكرار · راحة <b>' + esc(item.rest) + '</b></span>' +
-      '</span>' +
-      '<img class="thumb" src="img/' + esc(item.s) + '-th.jpg" alt="" width="56" height="56"' + eager + '>' + CHEV);
+    return card({
+      cls: item.ss ? "card-ss" : "",
+      href: "#/" + esc(sys.key) + "/" + esc(day.key) + "/" + esc(item.s),
+      idx: esc(label || pad(i + 1)),
+      main: '<span class="card-name">' + esc(e.name) + '</span>' +
+            '<span class="card-en">' + esc(e.en) + '</span>',
+      meta: ['<b class="num">' + item.sets + '</b> جولات', '<b class="num">' + esc(item.reps) + '</b> تكرار', 'راحة <b class="num">' + esc(item.rest) + '</b>'],
+      thumb: 'img/' + esc(item.s) + '-th.jpg',
+      eager: i === 0,
+      i: i
+    });
   }
 
   function renderDay(sys, day) {
@@ -179,7 +195,7 @@
     var card = $("timerCard");
     if (!card) return;
     var startB = $("timerStart"), stopB = $("timerStop"), label = $("timerLabel");
-    card.className = "timer glass " + (timer.running ? "run" : timer.done ? "done" : "idle");
+    card.className = "timer " + (timer.running ? "run" : timer.done ? "done" : "idle");
     if ($("timerTotal")) $("timerTotal").textContent = timer.running ? fmt(timer.total * 1000) : "";
 
     if (timer.running) {
