@@ -259,10 +259,11 @@
     position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:20;
     margin-top:20px;padding:14px 16px 16px;
     border-radius:var(--r-card);
+    background-color:rgba(11,12,15,.94);
   }
-  .timer.idle{background:linear-gradient(168deg, rgba(255,255,255,.07), rgba(255,255,255,.028))}
-  .timer.run{background:linear-gradient(168deg, rgba(255,59,48,.16), rgba(255,59,48,.05))}
-  .timer.done{background:linear-gradient(168deg, rgba(255,59,48,.85), rgba(220,44,36,.9));
+  .timer.idle{background-image:linear-gradient(168deg, rgba(255,255,255,.07), rgba(255,255,255,.028))}
+  .timer.run{background-image:linear-gradient(168deg, rgba(255,59,48,.16), rgba(255,59,48,.05))}
+  .timer.done{background-color:rgba(220,44,36,.94);background-image:linear-gradient(168deg, rgba(255,59,48,.9), rgba(220,44,36,.92));
     animation:donePulse 700ms var(--ease) 1}
   .timer.done .t-label,.timer.done .t-total{color:rgba(255,255,255,.85)}
   .timer.done .t-time{color:#fff}
