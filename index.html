@@ -26,15 +26,15 @@
     --ground:#0b0c0e;
     --ink:#f3f0ea;
     --ink-2:#a9a59d;
-    --ink-3:#7d7a73;
+    --ink-3:#85817a;
     --accent:#ff3b30;
     --accent-ink:#ff8079;
     --accent-soft:rgba(255,59,48,.14);
     --rule:rgba(243,240,234,.11);
     --rule-2:rgba(243,240,234,.2);
-    --glass-top:rgba(255,255,255,.085);
-    --glass-mid:rgba(255,255,255,.035);
-    --glass-low:rgba(255,255,255,.018);
+    --glass-top:rgba(255,255,255,.10);
+    --glass-mid:rgba(255,255,255,.032);
+    --glass-low:rgba(255,255,255,.014);
     --font-ar:"IBM Plex Sans Arabic", system-ui, "Segoe UI", Tahoma, Arial, sans-serif;
     --font-num:"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
     --r-label:4px;
@@ -84,10 +84,21 @@
   .num{font-family:var(--font-num);font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;display:inline-block;letter-spacing:-.01em}
 
   .wrap{
-    position:relative;z-index:1;
+    position:relative;z-index:1;isolation:isolate;
     max-width:520px;margin:0 auto;
     padding:calc(16px + env(safe-area-inset-top)) 18px calc(40px + env(safe-area-inset-bottom));
     min-height:100dvh;
+  }
+
+  /* ضوء تحت الكروت عشان الزجاج يبان عليه */
+  .wrap::before{
+    content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+    background:
+      radial-gradient(58% 16% at 80% 9%, rgba(255,59,48,.26), rgba(255,59,48,0) 72%),
+      radial-gradient(52% 13% at 10% 34%, rgba(112,142,192,.20), rgba(112,142,192,0) 72%),
+      radial-gradient(60% 15% at 66% 62%, rgba(255,59,48,.17), rgba(255,59,48,0) 74%),
+      radial-gradient(50% 13% at 22% 86%, rgba(112,142,192,.14), rgba(112,142,192,0) 74%);
+    filter:blur(10px);
   }
 
   /* ---------- حركة ---------- */
@@ -214,7 +225,7 @@
   /* ---------- التذييل ---------- */
   .foot{margin-top:26px;font-size:var(--t-sm);color:var(--ink-3);line-height:1.65}
   .foot b{color:var(--ink-2);font-weight:600}
-  .foot .credit{display:block;margin-top:10px;font-family:var(--font-num);font-size:var(--t-xs);color:#6f6d67}
+  .foot .credit{display:block;margin-top:10px;font-family:var(--font-num);font-size:var(--t-xs);color:#8d8a83}
 
   /* ---------- الديمو ---------- */
   .demo{

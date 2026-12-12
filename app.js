@@ -69,12 +69,12 @@
     var e = EX[item.s] || { name: item.s, en: "", muscle: "" };
     return card(item.ss ? "card-ss" : "", "#/" + esc(sys.key) + "/" + esc(day.key) + "/" + esc(item.s),
       '<span class="card-idx num">' + esc(label || pad(i + 1)) + '</span>' +
-      '<img class="thumb" src="img/' + esc(item.s) + '-th.jpg" alt="" loading="lazy" width="56" height="56">' +
       '<span class="card-main">' +
         '<span class="card-name">' + esc(e.name) + '</span>' +
         '<span class="card-en">' + esc(e.en) + '</span>' +
         '<span class="card-meta"><b>' + item.sets + '</b> جولات · <b class="num">' + esc(item.reps) + '</b> تكرار · راحة <b>' + esc(item.rest) + '</b></span>' +
-      '</span>' + CHEV, i);
+      '</span>' +
+      '<img class="thumb" src="img/' + esc(item.s) + '-th.jpg" alt="" loading="lazy" width="56" height="56">' + CHEV, i);
   }
 
   function renderDay(sys, day) {
