@@ -15,9 +15,8 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
     });
   }
-  function stagger(i) { return i < 8 ? ' style="--i:' + i + '"' : ""; }
-  function card(cls, href, inner, i) {
-    return '<a class="card glass ' + cls + ' card-anim" href="' + href + '" data-nav' + stagger(i) + '>' + inner + '</a>';
+  function card(cls, href, inner) {
+    return '<a class="card glass ' + cls + '" href="' + href + '" data-nav>' + inner + '</a>';
   }
 
   /* ---------- home ---------- */
@@ -35,7 +34,7 @@
           '<span class="card-en">' + esc(s.name) + '</span>' +
           '<span class="card-desc">' + esc(s.desc) + '</span>' +
           '<span class="card-meta"><b>' + s.daysPerWeek + '</b> أيام في الأسبوع · <b>' + s.days.length + '</b> حصص</span>' +
-        '</span>' + CHEV, i);
+        '</span>' + CHEV);
     }
     $("sysList").innerHTML = html;
   }
@@ -59,7 +58,7 @@
           '<span class="card-name">' + esc(d.name) + '</span>' +
           '<span class="card-meta"><b>' + d.items.length + '</b> تمارين · ' + esc(d.focus) +
             (ss ? ' · سوبر سيت' : '') + '</span>' +
-        '</span>' + CHEV, i);
+        '</span>' + CHEV);
     }
     $("dayList").innerHTML = html;
   }
@@ -67,6 +66,7 @@
   /* ---------- day ---------- */
   function exCard(sys, day, item, label, i) {
     var e = EX[item.s] || { name: item.s, en: "", muscle: "" };
+    var eager = i === 0 ? '' : ' loading="lazy"';
     return card(item.ss ? "card-ss" : "", "#/" + esc(sys.key) + "/" + esc(day.key) + "/" + esc(item.s),
       '<span class="card-idx num">' + esc(label || pad(i + 1)) + '</span>' +
       '<span class="card-main">' +
@@ -74,7 +74,7 @@
         '<span class="card-en">' + esc(e.en) + '</span>' +
         '<span class="card-meta"><b>' + item.sets + '</b> جولات · <b class="num">' + esc(item.reps) + '</b> تكرار · راحة <b>' + esc(item.rest) + '</b></span>' +
       '</span>' +
-      '<img class="thumb" src="img/' + esc(item.s) + '-th.jpg" alt="" loading="lazy" width="56" height="56">' + CHEV, i);
+      '<img class="thumb" src="img/' + esc(item.s) + '-th.jpg" alt="" width="56" height="56"' + eager + '>' + CHEV);
   }
 
   function renderDay(sys, day) {
